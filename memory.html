@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Memory Game</title>
+  <style>
+    body {
+      background: linear-gradient(135deg, #ffe0b2, #fff3e0);
+      font-family: "Comic Sans MS", cursive, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      color: #ff5722;
+      margin-bottom: 15px;
+      text-shadow: 2px 2px #ffd54f;
+    }
+
+    .controls {
+      margin-bottom: 15px;
+    }
+
+    select {
+      padding: 5px 10px;
+      font-size: 1rem;
+      border-radius: 5px;
+      margin-left: 10px;
+    }
+
+    .game-container {
+      display: grid;
+      gap: 15px;
+      margin-top: 20px;
+    }
+
+    .card {
+      width: 80px;
+      height: 80px;
+      background-color: #fff;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      cursor: pointer;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.2);
+      transition: transform 0.3s, background-color 0.3s;
+      user-select: none;
+      position: relative;
+    }
+
+    .card.flipped {
+      background-color: #ffe082;
+      transform: rotateY(180deg);
+    }
+
+    .card.matched {
+      background-color: #c8e6c9;
+      transform: scale(1.1);
+      cursor: default;
+    }
+
+    .card.bomb {
+      animation: shake 0.3s;
+      background-color: #ff8a80;
+    }
+
+    @keyframes shake {
+      0% { transform: translate(1px, 1px) rotate(0deg); }
+      20% { transform: translate(-1px, -2px) rotate(-5deg); }
+      40% { transform: translate(-3px, 0px) rotate(5deg); }
+      60% { transform: translate(3px, 2px) rotate(0deg); }
+      80% { transform: translate(1px, -1px) rotate(5deg); }
+      100% { transform: translate(0px, 0px) rotate(0deg); }
+    }
+
+    #message {
+      margin-top: 25px;
+      font-size: 1.3rem;
+      font-weight: bold;
+      color: #ff5722;
+      min-height: 1.5em;
+    }
+
+    button {
+      margin-top: 20px;
+      padding: 10px 25px;
+      background-color: #4caf50;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 1.1rem;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+
+    button:hover {
+      background-color: #388e3c;
+    }
+
+    .confetti {
+      position: fixed;
+      top: 0;
+      z-index: 9999;
+      animation: fall 1.2s linear forwards;
+      pointer-events: none;
+    }
+
+    @keyframes fall {
+      0% { transform: translateY(0) rotate(0deg); opacity:1; }
+      100% { transform: translateY(100px) rotate(360deg); opacity:0; }
+    }
+  </style>
+</head>
+<body>
+  <h1>🧠 Memory Game 🎯</h1>
+  
+  <div class="controls">
+    Grid Size:
+    <select id="grid-select">
+      <option value="2">2 x 2</option>
+      <option value="4" selected>4 x 4</option>
+      <option value="8">8 x 8</option>
+    </select>
+    <button onclick="startGame()">Start Game</button>
+  </div>
+
+  <div class="game-container" id="game-container"></div>
+  <div id="message"></div>
+
+  <script>
+    const emojis = ["🍎","🍌","🍊","🥭","🍇","🍉","🍒","🍍","🐟","🦑","🐙","🦀","🐠","🦐","🐡","🦞","🐬","🦋","🐞","🐝","🦄","🐢","🐸","🦁","🐯","🐶","🐱","🦊","🐷","🐮","🐵"];
+    let cardsArray = [];
+    let firstCard = null;
+    let secondCard = null;
+    let lockBoard = false;
+    let matchedPairs = 0;
+    let gridSize = 4;
+
+    const container = document.getElementById("game-container");
+    const message = document.getElementById("message");
+    const gridSelect = document.getElementById("grid-select");
+
+    gridSelect.addEventListener("change", () => {
+      gridSize = parseInt(gridSelect.value);
+    });
+
+    function startGame() {
+      container.innerHTML = "";
+      message.textContent = "";
+      firstCard = null;
+      secondCard = null;
+      lockBoard = false;
+      matchedPairs = 0;
+
+      const totalCards = gridSize * gridSize;
+      if(totalCards/2 > emojis.length){
+        alert("Not enough emojis for this grid size! Choose a smaller grid.");
+        return;
+      }
+      let selectedEmojis = emojis.slice(0, totalCards / 2);
+      cardsArray = [...selectedEmojis, ...selectedEmojis].sort(() => 0.5 - Math.random());
+
+      container.style.gridTemplateColumns = `repeat(${gridSize}, 80px)`;
+
+      cardsArray.forEach((emoji) => {
+        const card = document.createElement("div");
+        card.classList.add("card");
+        card.dataset.emoji = emoji;
+        card.addEventListener("click", flipCard);
+        container.appendChild(card);
+      });
+    }
+
+    function flipCard(e) {
+      if(lockBoard) return;
+      const clicked = e.currentTarget;
+      if(clicked === firstCard || clicked.classList.contains("matched")) return;
+
+      clicked.textContent = clicked.dataset.emoji;
+      clicked.classList.add("flipped");
+
+      if(!firstCard) {
+        firstCard = clicked;
+        return;
+      }
+
+      secondCard = clicked;
+      lockBoard = true;
+
+      if(firstCard.dataset.emoji === secondCard.dataset.emoji) {
+        firstCard.classList.add("matched");
+        secondCard.classList.add("matched");
+        matchedPairs++;
+        message.textContent = "✅ Matched!";
+        triggerBlast(firstCard);
+        triggerBlast(secondCard);
+        resetTurn();
+
+        if(matchedPairs === cardsArray.length / 2) {
+          message.textContent = "🎉 Congratulations! You matched all pairs!";
+          triggerConfetti();
+        }
+      } else {
+        firstCard.classList.add("bomb");
+        secondCard.classList.add("bomb");
+        message.textContent = "💥 Boom! Try again!";
+
+        setTimeout(() => {
+          firstCard.textContent = "";
+          secondCard.textContent = "";
+          firstCard.classList.remove("flipped","bomb");
+          secondCard.classList.remove("flipped","bomb");
+          resetTurn();
+        }, 1000);
+      }
+    }
+
+    function resetTurn() {
+      [firstCard, secondCard] = [null, null];
+      lockBoard = false;
+    }
+
+    // Confetti at screen top
+    function triggerConfetti() {
+      const confettiEmojis = ["🎉","✨","🎊","🥳","💥","🌟"];
+      for(let i = 0; i < 50; i++) {
+        const emoji = document.createElement("div");
+        emoji.classList.add("confetti");
+        emoji.style.left = Math.random() * window.innerWidth + "px";
+        emoji.style.fontSize = 15 + Math.random()*20 + "px";
+        emoji.textContent = confettiEmojis[Math.floor(Math.random() * confettiEmojis.length)];
+        document.body.appendChild(emoji);
+
+        setTimeout(() => {
+          emoji.remove();
+        }, 3000);
+      }
+    }
+
+    // Blast effect at matched card position
+    function triggerBlast(card) {
+      const emojisBlast = ["✨","💥","🎊","🌟"];
+      for(let i = 0; i < 5; i++){
+        const e = document.createElement("div");
+        e.classList.add("confetti");
+        const rect = card.getBoundingClientRect();
+        e.style.left = rect.left + Math.random()*rect.width + "px";
+        e.style.top = rect.top + Math.random()*rect.height + "px";
+        e.style.fontSize = 12 + Math.random()*15 + "px";
+        e.textContent = emojisBlast[Math.floor(Math.random()*emojisBlast.length)];
+        document.body.appendChild(e);
+
+        setTimeout(()=>e.remove(), 1000);
+      }
+    }
+
+    startGame();
+  </script>
+</body>
+</html>

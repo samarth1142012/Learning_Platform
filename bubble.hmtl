@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Real Bubble Pop Game</title>
+<style>
+body {
+  margin: 0;
+  font-family: "Comic Sans MS", cursive, sans-serif;
+  background: linear-gradient(135deg, #a7ffeb, #e0f7fa);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+h1 {
+  font-size: 2.5rem;
+  color: #009688;
+  margin-top: 20px;
+  text-shadow: 2px 2px #b2dfdb;
+}
+
+#score {
+  font-size: 1.5rem;
+  margin: 10px;
+  color: #00796b;
+}
+
+#game-area {
+  position: relative;
+  width: 100%;
+  height: 80vh;
+  overflow: hidden;
+}
+
+.bubble {
+  position: absolute;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.8), rgba(173,216,230,0.3) 70%);
+  box-shadow: inset -2px -2px 6px rgba(255,255,255,0.6),
+              inset 2px 2px 4px rgba(0,0,0,0.2),
+              0 3px 5px rgba(0,0,0,0.2);
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.bubble:hover {
+  transform: scale(1.2);
+}
+
+#confetti {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.confetti-particle {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  animation: fly 1.2s linear forwards;
+}
+
+@keyframes fly {
+  0% { transform: translate(0,0) rotate(0deg); opacity:1;}
+  100% { transform: translate(var(--x), var(--y)) rotate(360deg); opacity:0;}
+}
+</style>
+</head>
+<body>
+<h1>💧 Real Bubble Pop Game 💥</h1>
+<div id="score">Score: 0</div>
+<div id="game-area"></div>
+<div id="confetti"></div>
+
+<script>
+const gameArea = document.getElementById('game-area');
+const scoreEl = document.getElementById('score');
+const confetti = document.getElementById('confetti');
+let score = 0;
+
+function spawnBubble() {
+  const bubble = document.createElement('div');
+  bubble.classList.add('bubble');
+
+  // Random position inside game area
+  const maxX = gameArea.offsetWidth - 50;
+  const maxY = gameArea.offsetHeight - 50;
+  bubble.style.left = Math.random()*maxX + 'px';
+  bubble.style.top = Math.random()*maxY + 'px';
+
+  gameArea.appendChild(bubble);
+
+  // Animate bubble floating slightly randomly
+  const floatX = (Math.random()*200 - 100);
+  const floatY = (Math.random()*200 - 100);
+  bubble.animate([
+    { transform: 'translate(0px,0px)' },
+    { transform: `translate(${floatX}px, ${floatY}px)` }
+  ], {
+    duration: 5000 + Math.random()*5000,
+    direction: 'alternate',
+    iterations: Infinity,
+    easing: 'ease-in-out'
+  });
+
+  // Remove if not clicked after some time
+  const removeTimeout = setTimeout(() => {
+    if(gameArea.contains(bubble)) bubble.remove();
+  }, 10000);
+
+  bubble.addEventListener('click', () => {
+    score++;
+    scoreEl.textContent = `Score: ${score}`;
+    triggerBlast(bubble);
+    clearTimeout(removeTimeout);
+    bubble.remove();
+  });
+}
+
+// Spawn bubbles continuously
+setInterval(spawnBubble, 800);
+
+function triggerBlast(bubble){
+  const colors = ["#a7ffeb","#80deea","#40c4ff","#b2dfdb","#c8e6c9"];
+  const rect = bubble.getBoundingClientRect();
+  for(let i=0;i<10;i++){
+    const particle = document.createElement('div');
+    particle.classList.add('confetti-particle');
+    particle.style.background = colors[Math.floor(Math.random()*colors.length)];
+    particle.style.width = 5 + Math.random()*8 + "px";
+    particle.style.height = particle.style.width;
+    particle.style.left = rect.left + rect.width/2 + "px";
+    particle.style.top = rect.top + rect.height/2 + "px";
+    const angle = Math.random()*2*Math.PI;
+    const distance = 50 + Math.random()*50;
+    particle.style.setProperty('--x', `${Math.cos(angle)*distance}px`);
+    particle.style.setProperty('--y', `${Math.sin(angle)*distance}px`);
+    confetti.appendChild(particle);
+    setTimeout(()=>particle.remove(), 1200);
+  }
+}
+</script>
+</body>
+</html>
